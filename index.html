@@ -102,5 +102,268 @@
           <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
             <tr><th class="px-4 py-2.5 text-left">Fecha</th><th class="px-4 py-2.5 text-left">Banco</th><th class="px-4 py-2.5 text-left">Categoría</th><th class="px-4 py-2.5 text-left">Concepto</th><th class="px-4 py-2.5 text-right">Importe</th><th class="px-4 py-2.5 text-right">Acción</th></tr>
           </thead>
-          <tbody id="movementsTableBody" class="
+          <tbody id="movementsTableBody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </section>
 
+    <section id="view-anuales" class="hidden">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="font-semibold text-base">Gastos Anuales Aproximados</h2>
+          <div id="annualFixedSummary" class="font-bold text-emerald-400"></div>
+        </div>
+        <table class="w-full text-sm">
+          <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
+            <tr><th class="px-4 py-2.5 text-left">Concepto</th><th class="px-4 py-2.5 text-right">Anual (€)</th><th class="px-4 py-2.5 text-right">Mes</th></tr>
+          </thead>
+          <tbody id="annualFixedBody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="view-config" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h2 class="font-semibold text-base">Bancos e Ingreso Estimado</h2>
+          <input id="cfgBank1" type="text" onchange="saveConfig()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+          <input id="cfgBank2" type="text" onchange="saveConfig()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+          <input id="cfgIncome" type="number" onchange="saveConfig()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+          <button onclick="resetDefaultData()" class="text-xs px-3 py-2 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/30">Restaurar valores del Excel</button>
+        </div>
+        <div id="cfgCategoriesList" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2 max-h-96 overflow-y-auto"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="cloudModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-lg">Conexión con Supabase</h3>
+        <button onclick="closeModal('cloudModal')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <input id="sbUrl" type="text" placeholder="https://xxxx.supabase.co" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
+      <input id="sbKey" type="text" placeholder="Publishable key o anon public key" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
+      <button type="button" onclick="saveSupabaseCreds()" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold">Guardar claves en este navegador</button>
+      <hr class="border-slate-800" />
+      <input id="authEmail" type="email" placeholder="Tu correo" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+      <input id="authPass" type="password" placeholder="Tu contraseña" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+      <div class="flex gap-2">
+        <button type="button" onclick="loginSupabase()" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Iniciar sesión</button>
+        <button type="button" onclick="logoutSupabase()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">Salir</button>
+      </div>
+      <p id="authMsg" class="text-xs text-amber-300 min-h-4"></p>
+    </div>
+  </div>
+
+  <script>
+    const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const STORAGE_KEY = 'budget_2027_data_v1';
+    const SB_CREDS_KEY = 'budget_2027_sb_creds';
+    const DEFAULT_DATA = {
+      banks: ['Banco 1', 'Banco 2'],
+      estimatedIncome: 1506,
+      categories: [
+        { id: 'alquiler', name: 'Alquiler', est: 256 }, { id: 'suministros', name: 'Suministros', est: 50 },
+        { id: 'internet', name: 'Internet y Telefonía', est: 40 }, { id: 'supermercado', name: 'Supermercado', est: 350 },
+        { id: 'transporte', name: 'Transporte', est: 160 }, { id: 'salud', name: 'Salud / Farmacia', est: 0 },
+        { id: 'higiene', name: 'Higiene y Hogar', est: 0 }, { id: 'ocio', name: 'Ocio y Cultura', est: 0 },
+        { id: 'ropa_yo', name: 'Ropa (yo)', est: 80 }, { id: 'ropa_mujer', name: 'Ropa (mujer)', est: 80 },
+        { id: 'imprevistos', name: 'Imprevistos', est: 0 }
+      ],
+      annualFixed: [
+        { id: 'seguro_coche', name: 'Seguro Coche', est: 500 }, { id: 'mantenimiento', name: 'Mantenimiento Coche', est: 350 },
+        { id: 'impuesto_circ', name: 'Impuesto Circulación', est: 140 }, { id: 'vacaciones', name: 'Vacaciones', est: 700 },
+        { id: 'imprevistos_anual', name: 'Imprevistos Anuales', est: 400 }
+      ],
+      movements: []
+    };
+
+    let state = loadLocal(), currentMonth = 0, annualChart = null, sbClient = null, sbUser = null;
+    const fmt = n => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n || 0);
+
+    function loadLocal() {
+      try { const r = localStorage.getItem(STORAGE_KEY); if (r) return JSON.parse(r); } catch {}
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+    function updateCloudBadge(t) { document.getElementById('cloudStatus').textContent = t; }
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (sbClient && sbUser) {
+        sbClient.from('budget_2027').upsert({ user_id: sbUser.id, data: state, updated_at: new Date().toISOString() })
+          .then(({ error }) => updateCloudBadge(error ? 'Error nube' : 'Sincronizado ☁️'));
+      }
+    }
+
+    function switchTab(tab) {
+      ['resumen','mensual','anuales','config'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab-' + t).className = t === tab
+          ? 'px-4 py-2 rounded-lg text-sm font-medium bg-emerald-600 text-white'
+          : 'px-4 py-2 rounded-lg text-sm font-medium text-slate-300';
+      });
+      renderAll();
+    }
+
+    function selectMonth(m) {
+      currentMonth = m;
+      document.getElementById('movDate').value = `2027-${String(m + 1).padStart(2, '0')}-15`;
+      renderMonthView();
+    }
+
+    function getMonthEstExpense() { return state.categories.reduce((s, c) => s + Number(c.est || 0), 0); }
+    function getMonthMovements(m) { return state.movements.filter(x => x.month === m); }
+
+    function renderAnnualView() {
+      const estIncM = Number(state.estimatedIncome || 0), estExpM = getMonthEstExpense();
+      const fixedY = state.annualFixed.reduce((s, a) => s + Number(a.est || 0), 0);
+      const realIncY = state.movements.filter(x => x.type === 'income').reduce((s, x) => s + Number(x.amount), 0);
+      const realExpY = state.movements.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
+      const realSaveY = realIncY - realExpY;
+
+      document.getElementById('annualKpis').innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Ingresos Real / Est.</div><div class="text-xl font-bold text-emerald-400">${fmt(realIncY)}</div><div class="text-xs text-slate-400">${fmt(estIncM * 12)}</div></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Gastos Real / Est.</div><div class="text-xl font-bold text-rose-400">${fmt(realExpY)}</div><div class="text-xs text-slate-400">${fmt(estExpM * 12)}</div></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Fijos Anuales</div><div class="text-xl font-bold text-amber-400">${fmt(fixedY)}</div><div class="text-xs text-slate-400">${fmt(fixedY / 12)}/mes</div></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Ahorro Neto Real</div><div class="text-xl font-bold text-sky-400">${fmt(realSaveY)}</div><div class="text-xs text-slate-400">Est: ${fmt(estIncM * 12 - estExpM * 12 - fixedY)}</div></div>`;
+
+      const estArr = [], realArr = [];
+      document.getElementById('annualTableBody').innerHTML = MONTHS.map((name, i) => {
+        const movs = getMonthMovements(i);
+        const rInc = movs.filter(x => x.type === 'income').reduce((s, x) => s + Number(x.amount), 0);
+        const rExp = movs.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
+        const eSave = estIncM - estExpM, rSave = rInc - rExp, diff = rSave - eSave;
+        estArr.push(eSave); realArr.push(rSave);
+        return `<tr onclick="switchTab('mensual');document.getElementById('monthSelector').value=${i};selectMonth(${i});" class="hover:bg-slate-800/50 cursor-pointer">
+          <td class="px-4 py-3">${name}</td><td class="px-4 py-3 text-right">${fmt(estIncM)}</td><td class="px-4 py-3 text-right text-emerald-400">${fmt(rInc)}</td>
+          <td class="px-4 py-3 text-right">${fmt(estExpM)}</td><td class="px-4 py-3 text-right text-rose-400">${fmt(rExp)}</td>
+          <td class="px-4 py-3 text-right">${fmt(eSave)}</td><td class="px-4 py-3 text-right text-sky-400">${fmt(rSave)}</td>
+          <td class="px-4 py-3 text-right ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${diff >= 0 ? '+' : ''}${fmt(diff)}</td></tr>`;
+      }).join('');
+
+      const ctx = document.getElementById('annualChart').getContext('2d');
+      if (annualChart) annualChart.destroy();
+      annualChart = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: MONTHS.map(m => m.slice(0,3)), datasets: [
+          { label: 'Est.', data: estArr, backgroundColor: 'rgba(148,163,184,0.35)' },
+          { label: 'Real', data: realArr, backgroundColor: 'rgba(16,185,129,0.85)' }
+        ]},
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    function updateMovCategories() {
+      const t = document.getElementById('movType').value, sel = document.getElementById('movCategory');
+      sel.innerHTML = t === 'income'
+        ? `<option value="nomina">Nómina</option><option value="extra">Extra / Trading</option>`
+        : state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    }
+
+    function renderMonthView() {
+      document.getElementById('movBank').innerHTML = state.banks.map(b => `<option value="${b}">${b}</option>`).join('');
+      const fBank = document.getElementById('filterBank'), prev = fBank.value || 'all';
+      fBank.innerHTML = `<option value="all">Todos</option>` + state.banks.map(b => `<option value="${b}">${b}</option>`).join('');
+      fBank.value = prev;
+      updateMovCategories();
+      const movs = getMonthMovements(currentMonth);
+      const rInc = movs.filter(x => x.type === 'income').reduce((s, x) => s + Number(x.amount), 0);
+      const rExp = movs.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
+      document.getElementById('monthKpis').innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Ingresos</div><div class="text-xl font-bold text-emerald-400">${fmt(rInc)}</div></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Gastos</div><div class="text-xl font-bold text-rose-400">${fmt(rExp)}</div></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Ahorro</div><div class="text-xl font-bold text-sky-400">${fmt(rInc - rExp)}</div></div>`;
+      document.getElementById('monthCategoryTable').innerHTML = state.categories.map(c => {
+        const real = movs.filter(x => x.type === 'expense' && x.category === c.id).reduce((s, x) => s + Number(x.amount), 0);
+        const diff = c.est - real;
+        return `<tr><td class="px-4 py-2.5">${c.name}</td><td class="px-4 py-2.5 text-right">${fmt(c.est)}</td><td class="px-4 py-2.5 text-right">${fmt(real)}</td><td class="px-4 py-2.5 text-right ${diff>=0?'text-emerald-400':'text-rose-400'}">${fmt(diff)}</td></tr>`;
+      }).join('');
+      const rows = prev === 'all' ? movs : movs.filter(x => x.bank === prev);
+      document.getElementById('movementsTableBody').innerHTML = rows.length ? rows.map(x => `<tr>
+        <td class="px-4 py-2.5 text-xs">${x.date}</td><td class="px-4 py-2.5 text-xs">${x.bank}</td><td class="px-4 py-2.5 text-xs">${x.category}</td>
+        <td class="px-4 py-2.5 text-xs">${x.note || '-'}</td><td class="px-4 py-2.5 text-right ${x.type==='income'?'text-emerald-400':'text-rose-400'}">${fmt(x.amount)}</td>
+        <td class="px-4 py-2.5 text-right"><button onclick="deleteMovement('${x.id}')" class="text-xs text-rose-400">Borrar</button></td></tr>`).join('')
+        : `<tr><td colspan="6" class="px-4 py-6 text-center text-xs text-slate-500">Sin movimientos este mes.</td></tr>`;
+    }
+
+    function addMovement(e) {
+      e.preventDefault();
+      const date = document.getElementById('movDate').value, amount = parseFloat(document.getElementById('movAmount').value);
+      if (!date || isNaN(amount)) return;
+      state.movements.push({ id: 'm_' + Date.now(), month: new Date(date + 'T00:00:00').getMonth(), date, bank: document.getElementById('movBank').value, type: document.getElementById('movType').value, amount, category: document.getElementById('movCategory').value, note: document.getElementById('movNote').value.trim() });
+      saveState(); document.getElementById('movAmount').value = ''; document.getElementById('movNote').value = ''; renderAll();
+    }
+    function deleteMovement(id) { state.movements = state.movements.filter(x => x.id !== id); saveState(); renderAll(); }
+
+    function renderAnnualFixed() {
+      const total = state.annualFixed.reduce((s, a) => s + Number(a.est || 0), 0);
+      document.getElementById('annualFixedSummary').textContent = `${fmt(total)} / año`;
+      document.getElementById('annualFixedBody').innerHTML = state.annualFixed.map((a, i) => `<tr><td class="px-4 py-3">${a.name}</td><td class="px-4 py-3 text-right"><input type="number" value="${a.est}" onchange="state.annualFixed[${i}].est=Number(this.value||0);saveState();renderAll();" class="w-24 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-right" /></td><td class="px-4 py-3 text-right text-slate-400">${fmt(a.est/12)}</td></tr>`).join('');
+    }
+    function renderConfig() {
+      document.getElementById('cfgBank1').value = state.banks[0] || 'Banco 1';
+      document.getElementById('cfgBank2').value = state.banks[1] || 'Banco 2';
+      document.getElementById('cfgIncome').value = state.estimatedIncome || 0;
+      document.getElementById('cfgCategoriesList').innerHTML = state.categories.map((c, i) => `<div class="flex justify-between items-center gap-2"><span class="text-sm">${c.name}</span><input type="number" value="${c.est}" onchange="state.categories[${i}].est=Number(this.value||0);saveState();renderAll();" class="w-24 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-right" /></div>`).join('');
+    }
+    function saveConfig() { state.banks = [document.getElementById('cfgBank1').value.trim()||'Banco 1', document.getElementById('cfgBank2').value.trim()||'Banco 2']; state.estimatedIncome = Number(document.getElementById('cfgIncome').value||0); saveState(); renderAll(); }
+    function resetDefaultData() { if (!confirm('¿Restaurar valores base?')) return; state = JSON.parse(JSON.stringify(DEFAULT_DATA)); saveState(); renderAll(); }
+    function exportJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = 'budget-2027.json'; a.click(); }
+    function importJSON(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { state = JSON.parse(ev.target.result); saveState(); renderAll(); }; r.readAsText(f); }
+
+    function createSbClient(url, key) {
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') throw new Error('SDK de Supabase no cargado.');
+      return window.supabase.createClient(url, key);
+    }
+    function saveSupabaseCreds() {
+      const msg = document.getElementById('authMsg');
+      const url = document.getElementById('sbUrl').value.trim().replace(/\/+$/, '');
+      const key = document.getElementById('sbKey').value.trim();
+      if (!url || !key) { msg.textContent = 'Completa URL y clave.'; return; }
+      try {
+        sbClient = createSbClient(url, key);
+        localStorage.setItem(SB_CREDS_KEY, JSON.stringify({ url, key }));
+        msg.textContent = 'Claves guardadas. Ya puedes iniciar sesión.';
+      } catch (err) { msg.textContent = 'Error: ' + (err?.message || err); }
+    }
+    async function loginSupabase() {
+      const msg = document.getElementById('authMsg');
+      try {
+        if (!sbClient) saveSupabaseCreds();
+        if (!sbClient) return;
+        msg.textContent = 'Conectando...';
+        const { data, error } = await sbClient.auth.signInWithPassword({ email: document.getElementById('authEmail').value.trim(), password: document.getElementById('authPass').value });
+        if (error) { msg.textContent = 'Error login: ' + error.message; return; }
+        sbUser = data.user; updateCloudBadge('Sincronizado ☁️'); await pullFromCloud(); closeModal('cloudModal');
+      } catch (err) { msg.textContent = 'Error inesperado: ' + (err?.message || err); }
+    }
+    async function logoutSupabase() { if (sbClient) await sbClient.auth.signOut(); sbUser = null; updateCloudBadge('Modo Local'); document.getElementById('authMsg').textContent = 'Sesión cerrada.'; }
+    async function pullFromCloud() {
+      if (!sbClient || !sbUser) return;
+      const { data, error } = await sbClient.from('budget_2027').select('data').eq('user_id', sbUser.id).maybeSingle();
+      if (!error && data?.data) { state = data.data; localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
+      else if (!error && !data) saveState();
+    }
+    function initSupabaseFromStorage() {
+      try {
+        const raw = localStorage.getItem(SB_CREDS_KEY); if (!raw) return;
+        const { url, key } = JSON.parse(raw);
+        document.getElementById('sbUrl').value = url || ''; document.getElementById('sbKey').value = key || '';
+        if (url && key) {
+          sbClient = createSbClient(url, key);
+          sbClient.auth.getUser().then(({ data }) => { if (data?.user) { sbUser = data.user; updateCloudBadge('Sincronizado ☁️'); pullFromCloud(); } });
+        }
+      } catch (e) { document.getElementById('authMsg').textContent = 'Error al cargar claves: ' + e.message; }
+    }
+    function renderAll() { renderAnnualView(); renderMonthView(); renderAnnualFixed(); renderConfig(); }
+
+    document.getElementById('monthSelector').innerHTML = MONTHS.map((m, i) => `<option value="${i}">${m} 2027</option>`).join('');
+    document.getElementById('movDate').value = '2027-01-15';
+    renderAll();
+    initSupabaseFromStorage();
+  </script>
+</body>
+</html>

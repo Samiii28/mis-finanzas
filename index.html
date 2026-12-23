@@ -330,16 +330,27 @@
       } catch (err) { msg.textContent = 'Error: ' + (err?.message || err); }
     }
     async function loginSupabase() {
-      const msg = document.getElementById('authMsg');
-      try {
-        if (!sbClient) saveSupabaseCreds();
-        if (!sbClient) return;
-        msg.textContent = 'Conectando...';
-        const { data, error } = await sbClient.auth.signInWithPassword({ email: document.getElementById('authEmail').value.trim(), password: document.getElementById('authPass').value });
-        if (error) { msg.textContent = 'Error login: ' + error.message; return; }
-        sbUser = data.user; updateCloudBadge('Sincronizado ☁️'); await pullFromCloud(); closeModal('cloudModal');
-      } catch (err) { msg.textContent = 'Error inesperado: ' + (err?.message || err); }
+  const msg = document.getElementById('authMsg');
+  try {
+    if (!sbClient) saveSupabaseCreds();
+    if (!sbClient) return;
+    msg.textContent = 'Conectando...';
+    const { data, error } = await sbClient.auth.signInWithPassword({
+      email: document.getElementById('authEmail').value.trim(),
+      password: document.getElementById('authPass').value
+    });
+    if (error) {
+      msg.textContent = 'Error login: ' + error.message;
+      return;
     }
+    sbUser = data.user;
+    updateCloudBadge('Sincronizado ☁️');
+    closeModal('cloudModal'); // Cerramos primero para que nunca se bloquee
+    pullFromCloud();          // Sincroniza en segundo plano
+  } catch (err) {
+    msg.textContent = 'Error inesperado: ' + (err?.message || err);
+  }
+}
     async function logoutSupabase() { if (sbClient) await sbClient.auth.signOut(); sbUser = null; updateCloudBadge('Modo Local'); document.getElementById('authMsg').textContent = 'Sesión cerrada.'; }
     async function pullFromCloud() {
       if (!sbClient || !sbUser) return;

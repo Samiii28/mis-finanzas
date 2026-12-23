@@ -8,322 +8,99 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            slatebg: '#0b1120',
-            cardbg: '#131c31',
-          }
-        }
-      }
-    }
+    tailwind.config = { darkMode: 'class' };
   </script>
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; }
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button { opacity: 0.4; }
-  </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen">
-
-  <!-- Barra superior -->
-  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30">
+  <header class="border-b border-slate-800 bg-slate-900/80 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold">
-          €
-        </div>
-        <div>
-          <h1 class="font-bold text-lg leading-tight">Budget 2027</h1>
-          <p class="text-xs text-slate-400">Estimado vs. Real · 2 Bancos · Revisión 15/30 días</p>
-        </div>
+      <div>
+        <h1 class="font-bold text-lg">Budget 2027</h1>
+        <p class="text-xs text-slate-400">Estimado vs. Real · 2 Bancos</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
-        <span id="cloudStatus" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-          Modo Local
-        </span>
-        <button onclick="openModal('cloudModal')" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition">
-          Nube / Supabase
-        </button>
-        <button onclick="exportJSON()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
-          Exportar JSON
-        </button>
-        <label class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer">
-          Importar
-          <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+        <span id="cloudStatus" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Modo Local</span>
+        <button onclick="openModal('cloudModal')" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white">Nube / Supabase</button>
+        <button onclick="exportJSON()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700">Exportar JSON</button>
+        <label class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer">
+          Importar <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
         </label>
       </div>
     </div>
   </header>
 
-  <!-- Navegación -->
   <nav class="max-w-7xl mx-auto px-4 pt-4">
     <div class="inline-flex bg-slate-900 p-1 rounded-xl border border-slate-800 gap-1 flex-wrap">
-      <button onclick="switchTab('resumen')" id="tab-resumen" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-emerald-600 text-white transition">
-        Resumen Anual 2027
-      </button>
-      <button onclick="switchTab('mensual')" id="tab-mensual" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition">
-        Mes a Mes &amp; 2 Bancos
-      </button>
-      <button onclick="switchTab('anuales')" id="tab-anuales" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition">
-        Gastos Anuales Fijos
-      </button>
-      <button onclick="switchTab('config')" id="tab-config" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition">
-        Base Estimada / Bancos
-      </button>
+      <button onclick="switchTab('resumen')" id="tab-resumen" class="px-4 py-2 rounded-lg text-sm font-medium bg-emerald-600 text-white">Resumen Anual 2027</button>
+      <button onclick="switchTab('mensual')" id="tab-mensual" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300">Mes a Mes &amp; 2 Bancos</button>
+      <button onclick="switchTab('anuales')" id="tab-anuales" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300">Gastos Anuales Fijos</button>
+      <button onclick="switchTab('config')" id="tab-config" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300">Base Estimada / Bancos</button>
     </div>
   </nav>
 
   <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
-
-    <!-- ==================== PESTAÑA: RESUMEN ANUAL ==================== -->
     <section id="view-resumen" class="space-y-6">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="annualKpis"></div>
-
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h2 class="font-semibold text-base">Evolución 2027: Ahorro Estimado vs. Real</h2>
-          <span class="text-xs text-slate-400">Actualizado automáticamente con tus movimientos</span>
-        </div>
-        <div class="h-72">
-          <canvas id="annualChart"></canvas>
-        </div>
+        <h2 class="font-semibold text-base mb-4">Evolución 2027: Ahorro Estimado vs. Real</h2>
+        <div class="h-72"><canvas id="annualChart"></canvas></div>
       </div>
-
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-          <h2 class="font-semibold text-base">Tabla Comparativa Enero – Diciembre 2027</h2>
-          <span class="text-xs text-slate-400">Pulsa cualquier mes para editar sus movimientos</span>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
-              <tr>
-                <th class="px-4 py-3">Mes</th>
-                <th class="px-4 py-3 text-right">Ingresos Est.</th>
-                <th class="px-4 py-3 text-right">Ingresos Real</th>
-                <th class="px-4 py-3 text-right">Gastos Est.</th>
-                <th class="px-4 py-3 text-right">Gastos Real</th>
-                <th class="px-4 py-3 text-right">Ahorro Est.</th>
-                <th class="px-4 py-3 text-right">Ahorro Real</th>
-                <th class="px-4 py-3 text-right">Desviación</th>
-              </tr>
-            </thead>
-            <tbody id="annualTableBody" class="divide-y divide-slate-800/70"></tbody>
-          </table>
-        </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3">Mes</th><th class="px-4 py-3 text-right">Ingresos Est.</th><th class="px-4 py-3 text-right">Ingresos Real</th>
+              <th class="px-4 py-3 text-right">Gastos Est.</th><th class="px-4 py-3 text-right">Gastos Real</th><th class="px-4 py-3 text-right">Ahorro Est.</th>
+              <th class="px-4 py-3 text-right">Ahorro Real</th><th class="px-4 py-3 text-right">Desviación</th>
+            </tr>
+          </thead>
+          <tbody id="annualTableBody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
       </div>
     </section>
 
-    <!-- ==================== PESTAÑA: MES A MES & 2 BANCOS ==================== -->
     <section id="view-mensual" class="hidden space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <div class="flex items-center gap-3 flex-wrap">
-          <label class="text-sm text-slate-400 font-medium">Seleccionar mes:</label>
-          <select id="monthSelector" onchange="selectMonth(Number(this.value))"
-            class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-semibold text-white focus:outline-none focus:border-emerald-500">
-          </select>
-        </div>
-        <div class="flex items-center gap-2 text-xs text-slate-400">
-          <span>Revisión recomendada: día 15 y día 30 con extractos de ambos bancos</span>
+        <div class="flex items-center gap-3">
+          <label class="text-sm text-slate-400">Mes:</label>
+          <select id="monthSelector" onchange="selectMonth(Number(this.value))" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"></select>
         </div>
       </div>
-
-      <!-- KPIs del mes -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="monthKpis"></div>
-
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Añadir movimiento (2 bancos) -->
-        <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 h-fit">
+        <form onsubmit="addMovement(event)" class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3 h-fit">
           <h3 class="font-semibold text-base">Apuntar movimiento real</h3>
-          <form onsubmit="addMovement(event)" class="space-y-3">
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Fecha</label>
-                <input id="movDate" type="date" required
-                  class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Banco</label>
-                <select id="movBank"
-                  class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"></select>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Tipo</label>
-                <select id="movType" onchange="updateMovCategories()"
-                  class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500">
-                  <option value="expense">Gasto</option>
-                  <option value="income">Ingreso</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Importe (€)</label>
-                <input id="movAmount" type="number" step="0.01" min="0.01" required placeholder="0.00"
-                  class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Categoría</label>
-              <select id="movCategory"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"></select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Concepto / Nota</label>
-              <input id="movNote" type="text" placeholder="Ej: Compra Mercadona, Nómina..."
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
-            </div>
-            <button type="submit"
-              class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">
-              + Añadir movimiento
-            </button>
-          </form>
-        </div>
-
-        <!-- Comparativa por categoría del mes -->
-        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-          <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-            <h3 class="font-semibold text-base">Estimado vs. Real por Categoría</h3>
-            <span class="text-xs text-slate-400" id="monthLabelSmall"></span>
+          <div class="grid grid-cols-2 gap-3">
+            <input id="movDate" type="date" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+            <select id="movBank" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"></select>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
-                <tr>
-                  <th class="px-4 py-2.5 text-left">Categoría</th>
-                  <th class="px-4 py-2.5 text-right">Estimado (€)</th>
-                  <th class="px-4 py-2.5 text-right">Real (€)</th>
-                  <th class="px-4 py-2.5 text-right">Diferencia</th>
-                </tr>
-              </thead>
-              <tbody id="monthCategoryTable" class="divide-y divide-slate-800/70"></tbody>
-            </table>
+          <div class="grid grid-cols-2 gap-3">
+            <select id="movType" onchange="updateMovCategories()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+              <option value="expense">Gasto</option><option value="income">Ingreso</option>
+            </select>
+            <input id="movAmount" type="number" step="0.01" min="0.01" required placeholder="0.00" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
           </div>
-        </div>
-      </div>
-
-      <!-- Listado de movimientos del mes -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-        <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-          <h3 class="font-semibold text-base">Movimientos registrados en el mes</h3>
-          <select id="filterBank" onchange="renderMonthView()"
-            class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs">
-            <option value="all">Todos los bancos</option>
-          </select>
-        </div>
-        <div class="overflow-x-auto">
+          <select id="movCategory" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"></select>
+          <input id="movNote" type="text" placeholder="Concepto / Nota" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm">+ Añadir movimiento</button>
+        </form>
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
           <table class="w-full text-sm">
             <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
-              <tr>
-                <th class="px-4 py-2.5 text-left">Fecha</th>
-                <th class="px-4 py-2.5 text-left">Banco</th>
-                <th class="px-4 py-2.5 text-left">Categoría</th>
-                <th class="px-4 py-2.5 text-left">Concepto</th>
-                <th class="px-4 py-2.5 text-right">Importe</th>
-                <th class="px-4 py-2.5 text-right">Acción</th>
-              </tr>
+              <tr><th class="px-4 py-2.5 text-left">Categoría</th><th class="px-4 py-2.5 text-right">Estimado</th><th class="px-4 py-2.5 text-right">Real</th><th class="px-4 py-2.5 text-right">Diferencia</th></tr>
             </thead>
-            <tbody id="movementsTableBody" class="divide-y divide-slate-800/70"></tbody>
+            <tbody id="monthCategoryTable" class="divide-y divide-slate-800/70"></tbody>
           </table>
         </div>
       </div>
-    </section>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
+        <div class="p-4 border-b border-slate-800 flex justify-between items-center">
+          <h3 class="font-semibold text-base">Movimientos del mes</h3>
+          <select id="filterBank" onchange="renderMonthView()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs"></select>
+        </div>
+        <table class="w-full text-sm">
+          <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
+            <tr><th class="px-4 py-2.5 text-left">Fecha</th><th class="px-4 py-2.5 text-left">Banco</th><th class="px-4 py-2.5 text-left">Categoría</th><th class="px-4 py-2.5 text-left">Concepto</th><th class="px-4 py-2.5 text-right">Importe</th><th class="px-4 py-2.5 text-right">Acción</th></tr>
+          </thead>
+          <tbody id="movementsTableBody" class="
 
-    <!-- ==================== PESTAÑA: GASTOS ANUALES FIJOS ==================== -->
-    <section id="view-anuales" class="hidden space-y-6">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="font-semibold text-base">Gastos Anuales Aproximados (Excel)</h2>
-            <p class="text-xs text-slate-400">Se descuentan del ahorro anual estimado para ver tu ahorro real neto.</p>
-          </div>
-          <div class="text-right">
-            <div class="text-xs text-slate-400">Total anual / mensual</div>
-            <div id="annualFixedSummary" class="font-bold text-emerald-400"></div>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
-              <tr>
-                <th class="px-4 py-2.5 text-left">Concepto</th>
-                <th class="px-4 py-2.5 text-right">Estimado Anual (€)</th>
-                <th class="px-4 py-2.5 text-right">Prorrateo / Mes</th>
-              </tr>
-            </thead>
-            <tbody id="annualFixedBody" class="divide-y divide-slate-800/70"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== PESTAÑA: CONFIGURACIÓN BASE ==================== -->
-    <section id="view-config" class="hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-          <h2 class="font-semibold text-base">Nombres de tus 2 bancos e Ingreso mensual estimado</h2>
-          <div class="space-y-3">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Banco 1</label>
-              <input id="cfgBank1" type="text" onchange="saveConfig()"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Banco 2</label>
-              <input id="cfgBank2" type="text" onchange="saveConfig()"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Sueldo / Ingreso mensual estimado (€)</label>
-              <input id="cfgIncome" type="number" step="1" onchange="saveConfig()"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-            </div>
-          </div>
-          <button onclick="resetDefaultData()"
-            class="text-xs px-3 py-2 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/30 hover:bg-rose-500/20 transition">
-            Restaurar valores por defecto del Excel
-          </button>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-          <h2 class="font-semibold text-base">Gastos mensuales estimados (Base Excel)</h2>
-          <div id="cfgCategoriesList" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Modal Supabase / Nube -->
-  <div id="cloudModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-lg">Conexión con Supabase</h3>
-        <button onclick="closeModal('cloudModal')" class="text-slate-400 hover:text-white">✕</button>
-      </div>
-      <div class="space-y-3 text-sm">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Project URL</label>
-          <input id="sbUrl" type="text" placeholder="https://xxxx.supabase.co"
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">anon public key</label>
-          <input id="sbKey" type="text" placeholder="eyJhbGciOi..."
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
-        </div>
-        <button onclick="saveSupabaseCreds()" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold">
-          Guardar claves en este navegador
-        </button>
-        <hr class="border-slate-800" />
-        <div id="authArea" class="space-y-2">
-          <input id="authEmail" type="email" placeholder="Tu correo"
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <input id="authPass" type="password" placeholder="Tu contraseña"
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <div class="flex gap-2">
-            <button onclick="loginSupabase()" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">
-              Iniciar sesión
-            </button>

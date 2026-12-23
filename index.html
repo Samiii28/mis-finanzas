@@ -3,378 +3,523 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Budget 2027 · Control Financiero Privado</title>
+  <title>Budget 2027 · Simple</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    tailwind.config = { darkMode: 'class' };
-  </script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen">
-  <header class="border-b border-slate-800 bg-slate-900/80 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+
+  <header class="border-b border-slate-800 bg-slate-900/90 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="font-bold text-lg">Budget 2027</h1>
-        <p class="text-xs text-slate-400">Estimado vs. Real · 2 Bancos</p>
+        <p class="text-xs text-slate-400">Enero – Diciembre · Todo empieza en 0 €</p>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
-        <span id="cloudStatus" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Modo Local</span>
-        <button onclick="openModal('cloudModal')" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white">Nube / Supabase</button>
-        <button onclick="exportJSON()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700">Exportar JSON</button>
-        <label class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer">
+        <span id="cloudStatus" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Local</span>
+        <button type="button" onclick="openCloud()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700">Nube</button>
+        <button type="button" onclick="exportJSON()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700">Exportar</button>
+        <label class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 cursor-pointer">
           Importar <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
         </label>
       </div>
     </div>
   </header>
 
-  <nav class="max-w-7xl mx-auto px-4 pt-4">
+  <nav class="max-w-6xl mx-auto px-4 pt-4">
     <div class="inline-flex bg-slate-900 p-1 rounded-xl border border-slate-800 gap-1 flex-wrap">
-      <button onclick="switchTab('resumen')" id="tab-resumen" class="px-4 py-2 rounded-lg text-sm font-medium bg-emerald-600 text-white">Resumen Anual 2027</button>
-      <button onclick="switchTab('mensual')" id="tab-mensual" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300">Mes a Mes &amp; 2 Bancos</button>
-      <button onclick="switchTab('anuales')" id="tab-anuales" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300">Gastos Anuales Fijos</button>
-      <button onclick="switchTab('config')" id="tab-config" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300">Base Estimada / Bancos</button>
+      <button type="button" id="tab-mes" onclick="switchTab('mes')" class="px-4 py-2 rounded-lg text-sm font-medium bg-emerald-600 text-white">Mes a Mes</button>
+      <button type="button" id="tab-ahorro" onclick="switchTab('ahorro')" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white">Ahorro &amp; Curva</button>
+      <button type="button" id="tab-anual" onclick="switchTab('anual')" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white">Resumen 2027</button>
     </div>
   </nav>
 
-  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
-    <section id="view-resumen" class="space-y-6">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="annualKpis"></div>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <h2 class="font-semibold text-base mb-4">Evolución 2027: Ahorro Estimado vs. Real</h2>
-        <div class="h-72"><canvas id="annualChart"></canvas></div>
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- ==================== MES A MES ==================== -->
+    <section id="view-mes" class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center gap-3 flex-wrap">
+          <label class="text-sm text-slate-400">Mes:</label>
+          <select id="monthSelect" onchange="changeMonth(Number(this.value))" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-semibold"></select>
+        </div>
+        <div class="flex items-center gap-3 flex-wrap">
+          <label class="text-sm text-slate-400">Ingreso del mes (€):</label>
+          <input id="monthIncome" type="number" step="0.01" min="0" onchange="setMonthIncome(this.value)"
+            class="w-36 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-semibold text-emerald-400 text-right" />
+        </div>
       </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="monthKpis"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Añadir gasto con nombre libre -->
+        <form onsubmit="addExpense(event)" class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3 h-fit">
+          <h2 class="font-semibold text-base">Añadir gasto</h2>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nombre del gasto (como tú quieras)</label>
+            <input id="expName" type="text" required placeholder="Ej: Gimnasio, Mercadona, Luz..."
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Importe real (€)</label>
+              <input id="expAmount" type="number" step="0.01" min="0" required placeholder="0.00"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Estimado (€, opcional)</label>
+              <input id="expEst" type="number" step="0.01" min="0" placeholder="0.00"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nota (opcional)</label>
+            <input id="expNote" type="text" placeholder="Detalle corto..."
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm">+ Guardar gasto</button>
+        </form>
+
+        <!-- Lista de gastos del mes -->
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+          <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+            <h2 class="font-semibold text-base">Gastos de <span id="monthTitle">Enero</span> 2027</h2>
+            <button type="button" onclick="copyPrevMonth()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700">
+              Copiar conceptos del mes anterior
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
+                <tr>
+                  <th class="px-4 py-2.5 text-left">Gasto</th>
+                  <th class="px-4 py-2.5 text-right">Estimado</th>
+                  <th class="px-4 py-2.5 text-right">Real</th>
+                  <th class="px-4 py-2.5 text-right"></th>
+                </tr>
+              </thead>
+              <tbody id="expensesBody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== AHORRO & CURVA ==================== -->
+    <section id="view-ahorro" class="hidden space-y-6">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="savingsStats"></div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="font-semibold text-base">Curva de ahorro mes a mes (2027)</h2>
+          <span class="text-xs text-slate-400">Ahorro acumulado y ahorro mensual</span>
+        </div>
+        <div class="h-80"><canvas id="savingsChart"></canvas></div>
+      </div>
+
       <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
-        <table class="w-full text-sm text-left">
+        <table class="w-full text-sm">
           <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
             <tr>
-              <th class="px-4 py-3">Mes</th><th class="px-4 py-3 text-right">Ingresos Est.</th><th class="px-4 py-3 text-right">Ingresos Real</th>
-              <th class="px-4 py-3 text-right">Gastos Est.</th><th class="px-4 py-3 text-right">Gastos Real</th><th class="px-4 py-3 text-right">Ahorro Est.</th>
-              <th class="px-4 py-3 text-right">Ahorro Real</th><th class="px-4 py-3 text-right">Desviación</th>
+              <th class="px-4 py-3 text-left">Mes</th>
+              <th class="px-4 py-3 text-right">Ingreso</th>
+              <th class="px-4 py-3 text-right">Gastos</th>
+              <th class="px-4 py-3 text-right">Ahorro mes</th>
+              <th class="px-4 py-3 text-right">% sobre ingreso</th>
+              <th class="px-4 py-3 text-right">Acumulado</th>
             </tr>
           </thead>
-          <tbody id="annualTableBody" class="divide-y divide-slate-800/70"></tbody>
+          <tbody id="savingsTableBody" class="divide-y divide-slate-800/70"></tbody>
         </table>
       </div>
     </section>
 
-    <section id="view-mensual" class="hidden space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <div class="flex items-center gap-3">
-          <label class="text-sm text-slate-400">Mes:</label>
-          <select id="monthSelector" onchange="selectMonth(Number(this.value))" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"></select>
-        </div>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="monthKpis"></div>
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <form onsubmit="addMovement(event)" class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3 h-fit">
-          <h3 class="font-semibold text-base">Apuntar movimiento real</h3>
-          <div class="grid grid-cols-2 gap-3">
-            <input id="movDate" type="date" required class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-            <select id="movBank" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"></select>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <select id="movType" onchange="updateMovCategories()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm">
-              <option value="expense">Gasto</option><option value="income">Ingreso</option>
-            </select>
-            <input id="movAmount" type="number" step="0.01" min="0.01" required placeholder="0.00" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <select id="movCategory" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"></select>
-          <input id="movNote" type="text" placeholder="Concepto / Nota" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm">+ Añadir movimiento</button>
-        </form>
-        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
-              <tr><th class="px-4 py-2.5 text-left">Categoría</th><th class="px-4 py-2.5 text-right">Estimado</th><th class="px-4 py-2.5 text-right">Real</th><th class="px-4 py-2.5 text-right">Diferencia</th></tr>
-            </thead>
-            <tbody id="monthCategoryTable" class="divide-y divide-slate-800/70"></tbody>
-          </table>
-        </div>
-      </div>
+    <!-- ==================== RESUMEN 2027 ==================== -->
+    <section id="view-anual" class="hidden space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="yearKpis"></div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
-        <div class="p-4 border-b border-slate-800 flex justify-between items-center">
-          <h3 class="font-semibold text-base">Movimientos del mes</h3>
-          <select id="filterBank" onchange="renderMonthView()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs"></select>
-        </div>
         <table class="w-full text-sm">
           <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
-            <tr><th class="px-4 py-2.5 text-left">Fecha</th><th class="px-4 py-2.5 text-left">Banco</th><th class="px-4 py-2.5 text-left">Categoría</th><th class="px-4 py-2.5 text-left">Concepto</th><th class="px-4 py-2.5 text-right">Importe</th><th class="px-4 py-2.5 text-right">Acción</th></tr>
+            <tr>
+              <th class="px-4 py-3 text-left">Mes</th>
+              <th class="px-4 py-3 text-right">Ingreso</th>
+              <th class="px-4 py-3 text-right">Gastos</th>
+              <th class="px-4 py-3 text-right">Ahorro</th>
+              <th class="px-4 py-3 text-right">% Ahorro</th>
+            </tr>
           </thead>
-          <tbody id="movementsTableBody" class="divide-y divide-slate-800/70"></tbody>
+          <tbody id="yearTableBody" class="divide-y divide-slate-800/70"></tbody>
         </table>
       </div>
-    </section>
-
-    <section id="view-anuales" class="hidden">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-        <div class="flex justify-between items-center">
-          <h2 class="font-semibold text-base">Gastos Anuales Aproximados</h2>
-          <div id="annualFixedSummary" class="font-bold text-emerald-400"></div>
-        </div>
-        <table class="w-full text-sm">
-          <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
-            <tr><th class="px-4 py-2.5 text-left">Concepto</th><th class="px-4 py-2.5 text-right">Anual (€)</th><th class="px-4 py-2.5 text-right">Mes</th></tr>
-          </thead>
-          <tbody id="annualFixedBody" class="divide-y divide-slate-800/70"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="view-config" class="hidden">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-          <h2 class="font-semibold text-base">Bancos e Ingreso Estimado</h2>
-          <input id="cfgBank1" type="text" onchange="saveConfig()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <input id="cfgBank2" type="text" onchange="saveConfig()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <input id="cfgIncome" type="number" onchange="saveConfig()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <button onclick="resetDefaultData()" class="text-xs px-3 py-2 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/30">Restaurar valores del Excel</button>
-        </div>
-        <div id="cfgCategoriesList" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2 max-h-96 overflow-y-auto"></div>
-      </div>
+      <button type="button" onclick="resetAllZero()" class="text-xs px-3 py-2 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/30">
+        Borrar todo y volver a 0 €
+      </button>
     </section>
   </main>
 
+  <!-- Modal Nube (solo al pulsar el botón) -->
   <div id="cloudModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-3">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-3">
       <div class="flex justify-between items-center">
-        <h3 class="font-bold text-lg">Conexión con Supabase</h3>
-        <button onclick="closeModal('cloudModal')" class="text-slate-400 hover:text-white">✕</button>
+        <h3 class="font-bold">Sincronizar con Supabase</h3>
+        <button type="button" onclick="closeCloud()" class="text-slate-400 hover:text-white">✕</button>
       </div>
       <input id="sbUrl" type="text" placeholder="https://xxxx.supabase.co" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
-      <input id="sbKey" type="text" placeholder="Publishable key o anon public key" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
-      <button type="button" onclick="saveSupabaseCreds()" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold">Guardar claves en este navegador</button>
-      <hr class="border-slate-800" />
-      <input id="authEmail" type="email" placeholder="Tu correo" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-      <input id="authPass" type="password" placeholder="Tu contraseña" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+      <input id="sbKey" type="text" placeholder="Publishable / anon key" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
+      <input id="sbEmail" type="email" placeholder="Correo" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+      <input id="sbPass" type="password" placeholder="Contraseña" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
       <div class="flex gap-2">
-        <button type="button" onclick="loginSupabase()" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Iniciar sesión</button>
-        <button type="button" onclick="logoutSupabase()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">Salir</button>
+        <button type="button" onclick="connectAndLogin()" class="flex-1 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold">Guardar y entrar</button>
+        <button type="button" onclick="logoutCloud()" class="px-3 py-2 rounded-lg bg-slate-800 text-xs">Salir</button>
       </div>
-      <p id="authMsg" class="text-xs text-amber-300 min-h-4"></p>
+      <p id="sbMsg" class="text-xs text-amber-300 min-h-4"></p>
     </div>
   </div>
 
   <script>
     const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-    const STORAGE_KEY = 'budget_2027_data_v1';
-    const SB_CREDS_KEY = 'budget_2027_sb_creds';
-    const DEFAULT_DATA = {
-      banks: ['Banco 1', 'Banco 2'],
-      estimatedIncome: 1506,
-      categories: [
-        { id: 'alquiler', name: 'Alquiler', est: 256 }, { id: 'suministros', name: 'Suministros', est: 50 },
-        { id: 'internet', name: 'Internet y Telefonía', est: 40 }, { id: 'supermercado', name: 'Supermercado', est: 350 },
-        { id: 'transporte', name: 'Transporte', est: 160 }, { id: 'salud', name: 'Salud / Farmacia', est: 0 },
-        { id: 'higiene', name: 'Higiene y Hogar', est: 0 }, { id: 'ocio', name: 'Ocio y Cultura', est: 0 },
-        { id: 'ropa_yo', name: 'Ropa (yo)', est: 80 }, { id: 'ropa_mujer', name: 'Ropa (mujer)', est: 80 },
-        { id: 'imprevistos', name: 'Imprevistos', est: 0 }
-      ],
-      annualFixed: [
-        { id: 'seguro_coche', name: 'Seguro Coche', est: 500 }, { id: 'mantenimiento', name: 'Mantenimiento Coche', est: 350 },
-        { id: 'impuesto_circ', name: 'Impuesto Circulación', est: 140 }, { id: 'vacaciones', name: 'Vacaciones', est: 700 },
-        { id: 'imprevistos_anual', name: 'Imprevistos Anuales', est: 400 }
-      ],
-      movements: []
-    };
+    const DATA_KEY = 'budget_2027_simple_v1';
+    const CLOUD_KEY = 'budget_2027_simple_cloud';
 
-    let state = loadLocal(), currentMonth = 0, annualChart = null, sbClient = null, sbUser = null;
-    const fmt = n => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n || 0);
-
-    function loadLocal() {
-      try { const r = localStorage.getItem(STORAGE_KEY); if (r) return JSON.parse(r); } catch {}
-      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    function emptyData() {
+      return {
+        months: MONTHS.map(() => ({ income: 0, expenses: [] }))
+      };
     }
-    function updateCloudBadge(t) { document.getElementById('cloudStatus').textContent = t; }
-    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
-    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      if (sbClient && sbUser) {
-        sbClient.from('budget_2027').upsert({ user_id: sbUser.id, data: state, updated_at: new Date().toISOString() })
-          .then(({ error }) => updateCloudBadge(error ? 'Error nube' : 'Sincronizado ☁️'));
+    let data = loadData();
+    let currentMonth = 0;
+    let savingsChart = null;
+    let sb = null;
+    let user = null;
+
+    const eur = n => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n) || 0);
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(DATA_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.months) && parsed.months.length === 12) return parsed;
+        }
+      } catch {}
+      return emptyData();
+    }
+
+    function saveData() {
+      localStorage.setItem(DATA_KEY, JSON.stringify(data));
+      if (sb && user) {
+        sb.from('budget_2027').upsert({ user_id: user.id, data, updated_at: new Date().toISOString() })
+          .then(({ error }) => setCloudBadge(error ? 'Error nube' : 'Nube OK'));
       }
     }
 
+    function setCloudBadge(txt) {
+      document.getElementById('cloudStatus').textContent = txt;
+    }
+
     function switchTab(tab) {
-      ['resumen','mensual','anuales','config'].forEach(t => {
+      ['mes', 'ahorro', 'anual'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         document.getElementById('tab-' + t).className = t === tab
           ? 'px-4 py-2 rounded-lg text-sm font-medium bg-emerald-600 text-white'
-          : 'px-4 py-2 rounded-lg text-sm font-medium text-slate-300';
+          : 'px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white';
       });
-      renderAll();
+      render();
     }
 
-    function selectMonth(m) {
+    function changeMonth(m) {
       currentMonth = m;
-      document.getElementById('movDate').value = `2027-${String(m + 1).padStart(2, '0')}-15`;
-      renderMonthView();
+      renderMonth();
     }
 
-    function getMonthEstExpense() { return state.categories.reduce((s, c) => s + Number(c.est || 0), 0); }
-    function getMonthMovements(m) { return state.movements.filter(x => x.month === m); }
+    function setMonthIncome(val) {
+      data.months[currentMonth].income = Math.max(0, Number(val) || 0);
+      saveData();
+      render();
+    }
 
-    function renderAnnualView() {
-      const estIncM = Number(state.estimatedIncome || 0), estExpM = getMonthEstExpense();
-      const fixedY = state.annualFixed.reduce((s, a) => s + Number(a.est || 0), 0);
-      const realIncY = state.movements.filter(x => x.type === 'income').reduce((s, x) => s + Number(x.amount), 0);
-      const realExpY = state.movements.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
-      const realSaveY = realIncY - realExpY;
+    function addExpense(e) {
+      e.preventDefault();
+      const name = document.getElementById('expName').value.trim();
+      const amount = Math.max(0, Number(document.getElementById('expAmount').value) || 0);
+      const est = Math.max(0, Number(document.getElementById('expEst').value) || 0);
+      const note = document.getElementById('expNote').value.trim();
+      if (!name) return;
 
-      document.getElementById('annualKpis').innerHTML = `
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Ingresos Real / Est.</div><div class="text-xl font-bold text-emerald-400">${fmt(realIncY)}</div><div class="text-xs text-slate-400">${fmt(estIncM * 12)}</div></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Gastos Real / Est.</div><div class="text-xl font-bold text-rose-400">${fmt(realExpY)}</div><div class="text-xs text-slate-400">${fmt(estExpM * 12)}</div></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Fijos Anuales</div><div class="text-xl font-bold text-amber-400">${fmt(fixedY)}</div><div class="text-xs text-slate-400">${fmt(fixedY / 12)}/mes</div></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Ahorro Neto Real</div><div class="text-xl font-bold text-sky-400">${fmt(realSaveY)}</div><div class="text-xs text-slate-400">Est: ${fmt(estIncM * 12 - estExpM * 12 - fixedY)}</div></div>`;
+      data.months[currentMonth].expenses.push({
+        id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name, amount, est, note
+      });
+      saveData();
+      e.target.reset();
+      render();
+    }
 
-      const estArr = [], realArr = [];
-      document.getElementById('annualTableBody').innerHTML = MONTHS.map((name, i) => {
-        const movs = getMonthMovements(i);
-        const rInc = movs.filter(x => x.type === 'income').reduce((s, x) => s + Number(x.amount), 0);
-        const rExp = movs.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
-        const eSave = estIncM - estExpM, rSave = rInc - rExp, diff = rSave - eSave;
-        estArr.push(eSave); realArr.push(rSave);
-        return `<tr onclick="switchTab('mensual');document.getElementById('monthSelector').value=${i};selectMonth(${i});" class="hover:bg-slate-800/50 cursor-pointer">
-          <td class="px-4 py-3">${name}</td><td class="px-4 py-3 text-right">${fmt(estIncM)}</td><td class="px-4 py-3 text-right text-emerald-400">${fmt(rInc)}</td>
-          <td class="px-4 py-3 text-right">${fmt(estExpM)}</td><td class="px-4 py-3 text-right text-rose-400">${fmt(rExp)}</td>
-          <td class="px-4 py-3 text-right">${fmt(eSave)}</td><td class="px-4 py-3 text-right text-sky-400">${fmt(rSave)}</td>
-          <td class="px-4 py-3 text-right ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${diff >= 0 ? '+' : ''}${fmt(diff)}</td></tr>`;
-      }).join('');
+    function updateExpenseField(id, field, val) {
+      const list = data.months[currentMonth].expenses;
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+      item[field] = Math.max(0, Number(val) || 0);
+      saveData();
+      render();
+    }
 
-      const ctx = document.getElementById('annualChart').getContext('2d');
-      if (annualChart) annualChart.destroy();
-      annualChart = new Chart(ctx, {
-        type: 'bar',
-        data: { labels: MONTHS.map(m => m.slice(0,3)), datasets: [
-          { label: 'Est.', data: estArr, backgroundColor: 'rgba(148,163,184,0.35)' },
-          { label: 'Real', data: realArr, backgroundColor: 'rgba(16,185,129,0.85)' }
-        ]},
-        options: { responsive: true, maintainAspectRatio: false }
+    function deleteExpense(id) {
+      data.months[currentMonth].expenses = data.months[currentMonth].expenses.filter(x => x.id !== id);
+      saveData();
+      render();
+    }
+
+    function copyPrevMonth() {
+      if (currentMonth === 0) return alert('Enero es el primer mes.');
+      const prev = data.months[currentMonth - 1].expenses;
+      if (!prev.length) return alert('El mes anterior no tiene gastos.');
+      const curr = data.months[currentMonth].expenses;
+      prev.forEach(p => {
+        curr.push({
+          id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: p.name, est: p.est, amount: 0, note: p.note || ''
+        });
+      });
+      saveData();
+      renderMonth();
+    }
+
+    function getMonthSummary(m) {
+      const obj = data.months[m];
+      const income = Number(obj.income) || 0;
+      const expenses = obj.expenses.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+      const est = obj.expenses.reduce((s, x) => s + (Number(x.est) || 0), 0);
+      const saving = income - expenses;
+      const pct = income > 0 ? (saving / income) * 100 : 0;
+      return { income, expenses, est, saving, pct };
+    }
+
+    function renderMonth() {
+      document.getElementById('monthSelect').value = currentMonth;
+      document.getElementById('monthTitle').textContent = MONTHS[currentMonth];
+      const m = data.months[currentMonth];
+      document.getElementById('monthIncome').value = m.income || 0;
+      const s = getMonthSummary(currentMonth);
+
+      document.getElementById('monthKpis').innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Ingreso</div><div class="text-xl font-bold text-emerald-400">${eur(s.income)}</div></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Gastos reales</div><div class="text-xl font-bold text-rose-400">${eur(s.expenses)}</div><div class="text-xs text-slate-500">Est: ${eur(s.est)}</div></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Ahorro mes</div><div class="text-xl font-bold ${s.saving >= 0 ? 'text-sky-400' : 'text-rose-400'}">${eur(s.saving)}</div></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">% sobre ingreso</div><div class="text-xl font-bold text-amber-400">${s.pct.toFixed(1)}%</div></div>
+      `;
+
+      const tbody = document.getElementById('expensesBody');
+      if (!m.expenses.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-slate-500 text-xs">Sin gastos todavía. Añade el primero a la izquierda.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = m.expenses.map(item => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="px-4 py-2.5">
+            <div class="font-medium">${item.name}</div>
+            ${item.note ? `<div class="text-xs text-slate-400">${item.note}</div>` : ''}
+          </td>
+          <td class="px-4 py-2.5 text-right">
+            <input type="number" step="0.01" min="0" value="${item.est || 0}" onchange="updateExpenseField('${item.id}','est',this.value)"
+              class="w-24 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-right text-xs text-slate-300" />
+          </td>
+          <td class="px-4 py-2.5 text-right">
+            <input type="number" step="0.01" min="0" value="${item.amount || 0}" onchange="updateExpenseField('${item.id}','amount',this.value)"
+              class="w-24 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-right text-xs font-semibold text-rose-300" />
+          </td>
+          <td class="px-4 py-2.5 text-right">
+            <button type="button" onclick="deleteExpense('${item.id}')" class="text-xs text-rose-400 hover:underline">Borrar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderSavings() {
+      let acc = 0;
+      const rows = MONTHS.map((name, i) => {
+        const s = getMonthSummary(i);
+        acc += s.saving;
+        return { name, ...s, acc };
+      });
+
+      const totalInc = rows.reduce((s, r) => s + r.income, 0);
+      const totalSav = rows.reduce((s, r) => s + r.saving, 0);
+      const avgSav = totalSav / 12;
+      const avgPct = totalInc > 0 ? (totalSav / totalInc) * 100 : 0;
+      const best = rows.reduce((a, b) => (b.saving > a.saving ? b : a), rows[0]);
+
+      document.getElementById('savingsStats').innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Ahorro acumulado</div><div class="text-xl font-bold text-emerald-400">${eur(totalSav)}</div></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">% medio ahorro</div><div class="text-xl font-bold text-amber-400">${avgPct.toFixed(1)}%</div></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Media mensual</div><div class="text-xl font-bold text-sky-400">${eur(avgSav)}</div></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Mejor mes</div><div class="text-xl font-bold text-slate-100">${best.name}</div><div class="text-xs text-emerald-400">${eur(best.saving)}</div></div>
+      `;
+
+      document.getElementById('savingsTableBody').innerHTML = rows.map(r => `
+        <tr>
+          <td class="px-4 py-2.5 font-medium">${r.name}</td>
+          <td class="px-4 py-2.5 text-right text-slate-300">${eur(r.income)}</td>
+          <td class="px-4 py-2.5 text-right text-rose-400">${eur(r.expenses)}</td>
+          <td class="px-4 py-2.5 text-right font-semibold ${r.saving >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${eur(r.saving)}</td>
+          <td class="px-4 py-2.5 text-right text-amber-400">${r.income > 0 ? r.pct.toFixed(1) + '%' : '0.0%'}</td>
+          <td class="px-4 py-2.5 text-right font-semibold text-sky-400">${eur(r.acc)}</td>
+        </tr>
+      `).join('');
+
+      const ctx = document.getElementById('savingsChart').getContext('2d');
+      if (savingsChart) savingsChart.destroy();
+      savingsChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: MONTHS.map(m => m.slice(0, 3)),
+          datasets: [
+            {
+              label: 'Ahorro acumulado (€)',
+              data: rows.map(r => r.acc),
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.15)',
+              fill: true,
+              tension: 0.3
+            },
+            {
+              label: 'Ahorro del mes (€)',
+              data: rows.map(r => r.saving),
+              borderColor: '#38bdf8',
+              backgroundColor: 'transparent',
+              borderDash: [5, 5],
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#cbd5e1' } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } }
+          }
+        }
       });
     }
 
-    function updateMovCategories() {
-      const t = document.getElementById('movType').value, sel = document.getElementById('movCategory');
-      sel.innerHTML = t === 'income'
-        ? `<option value="nomina">Nómina</option><option value="extra">Extra / Trading</option>`
-        : state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-    }
+    function renderYear() {
+      const summaries = MONTHS.map((_, i) => getMonthSummary(i));
+      const inc = summaries.reduce((s, x) => s + x.income, 0);
+      const exp = summaries.reduce((s, x) => s + x.expenses, 0);
+      const sav = inc - exp;
 
-    function renderMonthView() {
-      document.getElementById('movBank').innerHTML = state.banks.map(b => `<option value="${b}">${b}</option>`).join('');
-      const fBank = document.getElementById('filterBank'), prev = fBank.value || 'all';
-      fBank.innerHTML = `<option value="all">Todos</option>` + state.banks.map(b => `<option value="${b}">${b}</option>`).join('');
-      fBank.value = prev;
-      updateMovCategories();
-      const movs = getMonthMovements(currentMonth);
-      const rInc = movs.filter(x => x.type === 'income').reduce((s, x) => s + Number(x.amount), 0);
-      const rExp = movs.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.amount), 0);
-      document.getElementById('monthKpis').innerHTML = `
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Ingresos</div><div class="text-xl font-bold text-emerald-400">${fmt(rInc)}</div></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Gastos</div><div class="text-xl font-bold text-rose-400">${fmt(rExp)}</div></div>
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Ahorro</div><div class="text-xl font-bold text-sky-400">${fmt(rInc - rExp)}</div></div>`;
-      document.getElementById('monthCategoryTable').innerHTML = state.categories.map(c => {
-        const real = movs.filter(x => x.type === 'expense' && x.category === c.id).reduce((s, x) => s + Number(x.amount), 0);
-        const diff = c.est - real;
-        return `<tr><td class="px-4 py-2.5">${c.name}</td><td class="px-4 py-2.5 text-right">${fmt(c.est)}</td><td class="px-4 py-2.5 text-right">${fmt(real)}</td><td class="px-4 py-2.5 text-right ${diff>=0?'text-emerald-400':'text-rose-400'}">${fmt(diff)}</td></tr>`;
+      document.getElementById('yearKpis').innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Ingresos 2027</div><div class="text-xl font-bold text-emerald-400">${eur(inc)}</div></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Gastos 2027</div><div class="text-xl font-bold text-rose-400">${eur(exp)}</div></div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div class="text-xs text-slate-400">Ahorro neto 2027</div><div class="text-xl font-bold text-sky-400">${eur(sav)}</div></div>
+      `;
+
+      document.getElementById('yearTableBody').innerHTML = MONTHS.map((name, i) => {
+        const s = summaries[i];
+        return `
+          <tr onclick="currentMonth=${i};switchTab('mes');" class="hover:bg-slate-800/50 cursor-pointer">
+            <td class="px-4 py-2.5 font-medium">${name}</td>
+            <td class="px-4 py-2.5 text-right">${eur(s.income)}</td>
+            <td class="px-4 py-2.5 text-right text-rose-400">${eur(s.expenses)}</td>
+            <td class="px-4 py-2.5 text-right font-semibold ${s.saving >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${eur(s.saving)}</td>
+            <td class="px-4 py-2.5 text-right text-amber-400">${s.income > 0 ? s.pct.toFixed(1) + '%' : '0.0%'}</td>
+          </tr>
+        `;
       }).join('');
-      const rows = prev === 'all' ? movs : movs.filter(x => x.bank === prev);
-      document.getElementById('movementsTableBody').innerHTML = rows.length ? rows.map(x => `<tr>
-        <td class="px-4 py-2.5 text-xs">${x.date}</td><td class="px-4 py-2.5 text-xs">${x.bank}</td><td class="px-4 py-2.5 text-xs">${x.category}</td>
-        <td class="px-4 py-2.5 text-xs">${x.note || '-'}</td><td class="px-4 py-2.5 text-right ${x.type==='income'?'text-emerald-400':'text-rose-400'}">${fmt(x.amount)}</td>
-        <td class="px-4 py-2.5 text-right"><button onclick="deleteMovement('${x.id}')" class="text-xs text-rose-400">Borrar</button></td></tr>`).join('')
-        : `<tr><td colspan="6" class="px-4 py-6 text-center text-xs text-slate-500">Sin movimientos este mes.</td></tr>`;
     }
 
-    function addMovement(e) {
-      e.preventDefault();
-      const date = document.getElementById('movDate').value, amount = parseFloat(document.getElementById('movAmount').value);
-      if (!date || isNaN(amount)) return;
-      state.movements.push({ id: 'm_' + Date.now(), month: new Date(date + 'T00:00:00').getMonth(), date, bank: document.getElementById('movBank').value, type: document.getElementById('movType').value, amount, category: document.getElementById('movCategory').value, note: document.getElementById('movNote').value.trim() });
-      saveState(); document.getElementById('movAmount').value = ''; document.getElementById('movNote').value = ''; renderAll();
+    function resetAllZero() {
+      if (!confirm('¿Borrar todos los ingresos y gastos y dejar todo en 0 €?')) return;
+      data = emptyData();
+      saveData();
+      render();
     }
-    function deleteMovement(id) { state.movements = state.movements.filter(x => x.id !== id); saveState(); renderAll(); }
 
-    function renderAnnualFixed() {
-      const total = state.annualFixed.reduce((s, a) => s + Number(a.est || 0), 0);
-      document.getElementById('annualFixedSummary').textContent = `${fmt(total)} / año`;
-      document.getElementById('annualFixedBody').innerHTML = state.annualFixed.map((a, i) => `<tr><td class="px-4 py-3">${a.name}</td><td class="px-4 py-3 text-right"><input type="number" value="${a.est}" onchange="state.annualFixed[${i}].est=Number(this.value||0);saveState();renderAll();" class="w-24 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-right" /></td><td class="px-4 py-3 text-right text-slate-400">${fmt(a.est/12)}</td></tr>`).join('');
+    function exportJSON() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      a.download = 'budget-2027-simple.json';
+      a.click();
     }
-    function renderConfig() {
-      document.getElementById('cfgBank1').value = state.banks[0] || 'Banco 1';
-      document.getElementById('cfgBank2').value = state.banks[1] || 'Banco 2';
-      document.getElementById('cfgIncome').value = state.estimatedIncome || 0;
-      document.getElementById('cfgCategoriesList').innerHTML = state.categories.map((c, i) => `<div class="flex justify-between items-center gap-2"><span class="text-sm">${c.name}</span><input type="number" value="${c.est}" onchange="state.categories[${i}].est=Number(this.value||0);saveState();renderAll();" class="w-24 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-right" /></div>`).join('');
-    }
-    function saveConfig() { state.banks = [document.getElementById('cfgBank1').value.trim()||'Banco 1', document.getElementById('cfgBank2').value.trim()||'Banco 2']; state.estimatedIncome = Number(document.getElementById('cfgIncome').value||0); saveState(); renderAll(); }
-    function resetDefaultData() { if (!confirm('¿Restaurar valores base?')) return; state = JSON.parse(JSON.stringify(DEFAULT_DATA)); saveState(); renderAll(); }
-    function exportJSON() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })); a.download = 'budget-2027.json'; a.click(); }
-    function importJSON(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { state = JSON.parse(ev.target.result); saveState(); renderAll(); }; r.readAsText(f); }
 
-    function createSbClient(url, key) {
-      if (!window.supabase || typeof window.supabase.createClient !== 'function') throw new Error('SDK de Supabase no cargado.');
-      return window.supabase.createClient(url, key);
+    function importJSON(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed.months) && parsed.months.length === 12) {
+            data = parsed;
+            saveData();
+            render();
+          }
+        } catch { alert('JSON no válido'); }
+      };
+      r.readAsText(f);
     }
-    function saveSupabaseCreds() {
-      const msg = document.getElementById('authMsg');
+
+    function openCloud() {
+      try {
+        const c = JSON.parse(localStorage.getItem(CLOUD_KEY) || '{}');
+        if (c.url) document.getElementById('sbUrl').value = c.url;
+        if (c.key) document.getElementById('sbKey').value = c.key;
+        if (c.email) document.getElementById('sbEmail').value = c.email;
+      } catch {}
+      document.getElementById('cloudModal').classList.remove('hidden');
+    }
+    function closeCloud() { document.getElementById('cloudModal').classList.add('hidden'); }
+
+    async function connectAndLogin() {
+      const msg = document.getElementById('sbMsg');
       const url = document.getElementById('sbUrl').value.trim().replace(/\/+$/, '');
       const key = document.getElementById('sbKey').value.trim();
-      if (!url || !key) { msg.textContent = 'Completa URL y clave.'; return; }
+      const email = document.getElementById('sbEmail').value.trim();
+      const password = document.getElementById('sbPass').value;
+      if (!url || !key || !email || !password) { msg.textContent = 'Rellena todos los campos.'; return; }
       try {
-        sbClient = createSbClient(url, key);
-        localStorage.setItem(SB_CREDS_KEY, JSON.stringify({ url, key }));
-        msg.textContent = 'Claves guardadas. Ya puedes iniciar sesión.';
-      } catch (err) { msg.textContent = 'Error: ' + (err?.message || err); }
-    }
-    async function loginSupabase() {
-  const msg = document.getElementById('authMsg');
-  try {
-    if (!sbClient) saveSupabaseCreds();
-    if (!sbClient) return;
-    msg.textContent = 'Conectando...';
-    const { data, error } = await sbClient.auth.signInWithPassword({
-      email: document.getElementById('authEmail').value.trim(),
-      password: document.getElementById('authPass').value
-    });
-    if (error) {
-      msg.textContent = 'Error login: ' + error.message;
-      return;
-    }
-    sbUser = data.user;
-    updateCloudBadge('Sincronizado ☁️');
-    closeModal('cloudModal'); // Cerramos primero para que nunca se bloquee
-    pullFromCloud();          // Sincroniza en segundo plano
-  } catch (err) {
-    msg.textContent = 'Error inesperado: ' + (err?.message || err);
-  }
-}
-    async function logoutSupabase() { if (sbClient) await sbClient.auth.signOut(); sbUser = null; updateCloudBadge('Modo Local'); document.getElementById('authMsg').textContent = 'Sesión cerrada.'; }
-    async function pullFromCloud() {
-      if (!sbClient || !sbUser) return;
-      const { data, error } = await sbClient.from('budget_2027').select('data').eq('user_id', sbUser.id).maybeSingle();
-      if (!error && data?.data) { state = data.data; localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
-      else if (!error && !data) saveState();
-    }
-    function initSupabaseFromStorage() {
-      try {
-        const raw = localStorage.getItem(SB_CREDS_KEY); if (!raw) return;
-        const { url, key } = JSON.parse(raw);
-        document.getElementById('sbUrl').value = url || ''; document.getElementById('sbKey').value = key || '';
-        if (url && key) {
-          sbClient = createSbClient(url, key);
-          sbClient.auth.getUser().then(({ data }) => { if (data?.user) { sbUser = data.user; updateCloudBadge('Sincronizado ☁️'); pullFromCloud(); } });
+        sb = window.supabase.createClient(url, key);
+        localStorage.setItem(CLOUD_KEY, JSON.stringify({ url, key, email }));
+        msg.textContent = 'Entrando...';
+        const { data: authData, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) { msg.textContent = 'Error: ' + error.message; return; }
+        user = authData.user;
+        setCloudBadge('Nube OK');
+        closeCloud();
+        const { data: row } = await sb.from('budget_2027').select('data').eq('user_id', user.id).maybeSingle();
+        if (row?.data?.months?.length === 12) {
+          data = row.data;
+          localStorage.setItem(DATA_KEY, JSON.stringify(data));
+          render();
+        } else {
+          saveData();
         }
-      } catch (e) { document.getElementById('authMsg').textContent = 'Error al cargar claves: ' + e.message; }
+      } catch (err) {
+        msg.textContent = 'Error: ' + (err?.message || err);
+      }
     }
-    function renderAll() { renderAnnualView(); renderMonthView(); renderAnnualFixed(); renderConfig(); }
 
-    document.getElementById('monthSelector').innerHTML = MONTHS.map((m, i) => `<option value="${i}">${m} 2027</option>`).join('');
-    document.getElementById('movDate').value = '2027-01-15';
-    renderAll();
-    initSupabaseFromStorage();
+    async function logoutCloud() {
+      if (sb) await sb.auth.signOut();
+      user = null;
+      setCloudBadge('Local');
+      document.getElementById('sbMsg').textContent = 'Sesión cerrada.';
+    }
+
+    function render() {
+      renderMonth();
+      if (!document.getElementById('view-ahorro').classList.contains('hidden')) renderSavings();
+      if (!document.getElementById('view-anual').classList.contains('hidden')) renderYear();
+    }
+
+    document.getElementById('monthSelect').innerHTML = MONTHS.map((m, i) => `<option value="${i}">${m} 2027</option>`).join('');
+    render();
   </script>
 </body>
 </html>

@@ -477,33 +477,56 @@
     function closeCloud() { document.getElementById('cloudModal').classList.add('hidden'); }
 
     async function connectAndLogin() {
-      const msg = document.getElementById('sbMsg');
-      const url = document.getElementById('sbUrl').value.trim().replace(/\/+$/, '');
-      const key = document.getElementById('sbKey').value.trim();
-      const email = document.getElementById('sbEmail').value.trim();
-      const password = document.getElementById('sbPass').value;
-      if (!url || !key || !email || !password) { msg.textContent = 'Rellena todos los campos.'; return; }
-      try {
-        sb = window.supabase.createClient(url, key);
-        localStorage.setItem(CLOUD_KEY, JSON.stringify({ url, key, email }));
-        msg.textContent = 'Entrando...';
-        const { data: authData, error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) { msg.textContent = 'Error: ' + error.message; return; }
-        user = authData.user;
-        setCloudBadge('Nube OK');
-        closeCloud();
-        const { data: row } = await sb.from('budget_2027').select('data').eq('user_id', user.id).maybeSingle();
-        if (row?.data?.months?.length === 12) {
-          data = row.data;
-          localStorage.setItem(DATA_KEY, JSON.stringify(data));
-          render();
-        } else {
-          saveData();
-        }
-      } catch (err) {
-        msg.textContent = 'Error: ' + (err?.message || err);
-      }
+  const msg = document.getElementById('sbMsg');
+  const url = document.getElementById('sbUrl').value.trim().replace(/\/+$/, '');
+  const key = document.getElementById('sbKey').value.trim();
+  const email = document.getElementById('sbEmail').value.trim();
+  const password = document.getElementById('sbPass').value;
+  if (!url || !key || !email || !password) {
+    msg.textContent = 'Rellena todos los campos.';
+    return;
+  }
+  try {
+    const prev = JSON.parse(localStorage.getItem(CLOUD_KEY) || '{}');
+    if (!sb || prev.url !== url || prev.key !== key) {
+      sb = window.supabase.createClient(url, key);
     }
+    localStorage.setItem(CLOUD_KEY, JSON.stringify({ url, key, email }));
+    msg.textContent = 'Entrando...';
+
+    const { data: authData, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) {
+      msg.textContent = 'Error: ' + error.message;
+      return;
+    }
+
+    user = authData.user;
+    setCloudBadge('Nube OK');
+    closeCloud();
+
+    const { data: row, error: readErr } = await sb
+      .from('budget_2027')
+      .select('data')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (readErr) {
+      setCloudBadge('Error RLS');
+      console.error(readErr);
+      return;
+    }
+
+    if (row?.data?.months?.length === 12) {
+      data = row.data;
+      localStorage.setItem(DATA_KEY, JSON.stringify(data));
+      render();
+    } else {
+      saveData();
+    }
+  } catch (err) {
+    msg.textContent = 'Error: ' + (err?.message || err);
+  }
+}
 
     async function logoutCloud() {
       if (sb) await sb.auth.signOut();
